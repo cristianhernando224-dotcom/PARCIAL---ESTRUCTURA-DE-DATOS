@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>BANCOUPC</title>
+
+    <style>
+
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family:Arial, Helvetica, sans-serif;
+        }
+
+        body{
+
+            height:100vh;
+
+            display:flex;
+
+            justify-content:center;
+
+            align-items:center;
+
+            background:#000;
+        }
+
+        .contenedor{
+            width:600px;
+
+
+            min-height:550px;
+
+    
+            background:#111;
+
+    
+            padding:35px;
+
+    
+            border-radius:25px;
+
+    
+            box-shadow:0 0 25px rgba(255,255,255,0.1);
+
+    
+            border:1px solid #222;
+
+            
+        }
+
+        h1{
+
+            text-align:center;
+
+            margin-bottom:30px;
+
+            color:white;
+
+            font-size:40px;
+
+            letter-spacing:3px;
+        }
+
+        .saldo{
+
+            text-align:center;
+
+            font-size:45px;
+
+            font-weight:bold;
+
+            color:#22c55e;
+
+            margin-bottom:35px;
+        }
+
+        input{
+
+            width:100%;
+
+            padding:16px;
+
+            border-radius:12px;
+
+            border:none;
+
+            margin-bottom:25px;
+
+            font-size:18px;
+
+            outline:none;
+
+            background:#1f1f1f;
+
+            color:white;
+        }
+
+        input::placeholder{
+
+            color:#999;
+        }
+
+        .botones{
+
+            display:grid;
+
+            grid-template-columns:1fr 1fr;
+
+            gap:15px;
+        }
+
+        button{
+
+            padding:16px;
+
+            border:none;
+
+            border-radius:12px;
+
+            color:white;
+
+            font-size:16px;
+
+            font-weight:bold;
+
+            cursor:pointer;
+
+            transition:0.2s;
+        }
+
+        button:hover{
+
+            transform:scale(1.03);
+        }
+
+        .depositar{
+            background:#16a34a;
+        }
+
+        .retirar{
+            background:#dc2626;
+        }
+
+        .deshacer{
+            background:#f59e0b;
+        }
+
+        .historialBtn{
+            background:#2563eb;
+        }
+
+        .historial{
+
+            margin-top:35px;
+
+            display:none;
+        }
+
+        .historial h3{
+
+            color:white;
+
+            margin-bottom:15px;
+
+            font-size:24px;
+        }
+
+        ul{
+
+            list-style:none;
+
+            max-height:300px;
+
+            overflow-y:auto;
+        }
+
+        li{
+
+            background:#1f1f1f;
+
+            padding:15px;
+
+            border-radius:12px;
+
+            margin-bottom:12px;
+
+            color:white;
+        }
+
+        .fecha{
+
+            font-size:12px;
+
+            color:#9ca3af;
+
+            margin-top:8px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="contenedor">
+
+        <h1>BANCOUPC</h1>
+
+        <div class="saldo" id="saldo">
+            $0
+        </div>
+
+        <input
+            type="number"
+            id="monto"
+            placeholder="Ingrese un monto"
+        >
+
+        <div class="botones">
+
+            <button
+                class="depositar"
+                onclick="depositar()"
+            >
+                DEPOSITAR
+            </button>
+
+            <button
+                class="retirar"
+                onclick="retirar()"
+            >
+                RETIRAR
+            </button>
+
+            <button
+                class="deshacer"
+                onclick="deshacerMovimiento()"
+            >
+                DESHACER
+            </button>
+
+            <button
+                class="historialBtn"
+                onclick="mostrarHistorial()"
+            >
+                HISTORIAL
+            </button>
+
+        </div>
+
+        <div class="historial" id="historial">
+
+            <h3>MOVIMIENTOS</h3>
+
+            <ul id="listaHistorial"></ul>
+
+        </div>
+
+    </div>
+
+    <script src="banco.js"></script>
+
+    <script>
+
+        const cuenta = new Banco("Cristian");
+
+        const saldoHTML = document.getElementById("saldo");
+
+        const listaHistorial = document.getElementById("listaHistorial");
+
+        const historialDiv = document.getElementById("historial");
+
+
+        function actualizarSaldo(){
+
+            saldoHTML.textContent = "$" + cuenta.saldo;
+        }
+
+
+        function actualizarHistorial(){
+
+            listaHistorial.innerHTML = "";
+
+            let actual = cuenta.historial.cima;
+
+
+            while(actual !== null){
+
+                const li = document.createElement("li");
+
+
+                li.innerHTML = `
+
+                    <strong>${actual.valor.mensaje}</strong>
+
+                    <div class="fecha">
+                        ${actual.valor.fecha}
+                    </div>
+
+                `;
+
+                listaHistorial.appendChild(li);
+
+                actual = actual.siguiente;
+            }
+        }
+
+
+        function depositar(){
+
+            const monto = Number(
+                document.getElementById("monto").value
+            );
+
+            cuenta.depositar(monto);
+
+            actualizarSaldo();
+
+            actualizarHistorial();
+
+            document.getElementById("monto").value = "";
+        }
+
+
+        function retirar(){
+
+            const monto = Number(
+                document.getElementById("monto").value
+            );
+
+            cuenta.retirar(monto);
+
+            actualizarSaldo();
+
+            actualizarHistorial();
+
+            document.getElementById("monto").value = "";
+        }
+
+
+        function deshacerMovimiento(){
+
+            cuenta.deshacer();
+
+            actualizarSaldo();
+
+            actualizarHistorial();
+        }
+
+
+        function mostrarHistorial(){
+
+            if(historialDiv.style.display === "block"){
+
+                historialDiv.style.display = "none";
+            }
+
+            else{
+
+                historialDiv.style.display = "block";
+            }
+        }
+
+    </script>
+
+</body>
+
+</html>
