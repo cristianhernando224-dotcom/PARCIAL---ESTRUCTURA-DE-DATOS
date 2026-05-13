@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+<meta charset="UTF-8">
+<title>Juego Hanoi</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    background:#0d1117;
+    font-family:Verdana, Geneva, Tahoma, sans-serif;
+    color:white;
+}
+
+h1{
+    margin-top:25px;
+    font-size:34px;
+    color:#58a6ff;
+    letter-spacing:3px;
+    text-transform:uppercase;
+}
+
+.contenedor{
+    margin-top:20px;
+    background:#161b22;
+    padding:20px;
+    border-radius:18px;
+    box-shadow:0 0 25px rgba(0,0,0,0.5);
+}
+
+.panel{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    align-items:center;
+    flex-wrap:wrap;
+}
+
+input{
+    width:110px;
+    padding:10px;
+    border:none;
+    border-radius:10px;
+    background:#21262d;
+    color:white;
+    text-align:center;
+    font-size:15px;
+}
+
+button{
+    padding:10px 16px;
+    border:none;
+    border-radius:10px;
+    background:#238636;
+    color:white;
+    cursor:pointer;
+    font-weight:bold;
+    transition:0.2s;
+}
+
+button:hover{
+    transform:translateY(-2px);
+    background:#2ea043;
+}
+
+.info{
+    margin-top:15px;
+    text-align:center;
+    font-size:18px;
+    color:#79c0ff;
+}
+
+.zona-juego{
+    margin-top:45px;
+    display:flex;
+    gap:50px;
+    justify-content:center;
+    align-items:flex-end;
+}
+
+.base{
+    width:170px;
+    height:260px;
+    background:#161b22;
+    border-radius:15px;
+    position:relative;
+    display:flex;
+    flex-direction:column-reverse;
+    align-items:center;
+    padding-bottom:12px;
+    cursor:pointer;
+    border:2px solid transparent;
+    transition:0.2s;
+}
+
+.base:hover{
+    border-color:#58a6ff;
+}
+
+.base.activa{
+    border-color:#f78166;
+    box-shadow:0 0 20px rgba(247,129,102,0.5);
+}
+
+.base::before{
+    content:"";
+    position:absolute;
+    width:10px;
+    height:190px;
+    background:#8b949e;
+    bottom:20px;
+    border-radius:10px;
+}
+
+.base::after{
+    content:"";
+    position:absolute;
+    width:120px;
+    height:10px;
+    background:#8b949e;
+    bottom:15px;
+    border-radius:10px;
+}
+
+.pieza{
+    height:22px;
+    border-radius:8px;
+    margin-bottom:6px;
+    z-index:2;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:white;
+    font-size:11px;
+    font-weight:bold;
+    background:linear-gradient(90deg,#ff7b72,#f0883e);
+    box-shadow:0 0 10px rgba(240,136,62,0.4);
+}
+
+#victoria{
+    margin-top:20px;
+    font-size:22px;
+    color:#3fb950;
+    display:none;
+    font-weight:bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Juego de Hanoi</h1>
+
+<div class="contenedor">
+
+    <div class="panel">
+
+        <input 
+            type="number" 
+            id="cantidad" 
+            placeholder="Discos"
+            min="1"
+            max="8"
+        >
+
+        <button onclick="comenzar()">
+            Comenzar
+        </button>
+
+        <button onclick="automatico()">
+            Resolver
+        </button>
+
+        <button onclick="resetear()">
+            Limpiar
+        </button>
+
+    </div>
+
+    <div class="info">
+
+        Movimientos realizados:
+        <span id="contador">0</span>
+
+    </div>
+
+</div>
+
+<div id="victoria"></div>
+
+<div class="zona-juego">
+
+    <div 
+        class="base" 
+        id="base0" 
+        onclick="seleccionar(0)">
+    </div>
+
+    <div 
+        class="base" 
+        id="base1" 
+        onclick="seleccionar(1)">
+    </div>
+
+    <div 
+        class="base" 
+        id="base2" 
+        onclick="seleccionar(2)">
+    </div>
+
+</div>
+
+<script>
+
+class Nodo{
+
+    constructor(valor){
+
+        this.valor = valor;
+
+        this.siguiente = null;
+    }
+}
+
+class Pila{
+
+    constructor(){
+
+        this.cima = null;
+
+        this.tamaño = 0;
+    }
+
+    apilar(valor){
+
+        const nuevo = new Nodo(valor);
+
+        nuevo.siguiente = this.cima;
+
+        this.cima = nuevo;
+
+        this.tamaño++;
+    }
+
+    desapilar(){
+
+        if(this.estaVacia()) return null;
+
+        const valor = this.cima.valor;
+
+        this.cima = this.cima.siguiente;
+
+        this.tamaño--;
+
+        return valor;
+    }
+
+    cimaValor(){
+
+        if(this.estaVacia()) return null;
+
+        return this.cima.valor;
+    }
+
+    estaVacia(){
+
+        return this.cima === null;
+    }
+
+    tamano(){
+
+        return this.tamaño;
+    }
+}
+
+class Hanoi{
+
+    constructor(){
+
+        this.base1 = new Pila();
+
+        this.base2 = new Pila();
+
+        this.base3 = new Pila();
+    }
+
+    obtenerBase(indice){
+
+        if(indice === 0){
+
+            return this.base1;
+        }
+
+        if(indice === 1){
+
+            return this.base2;
+        }
+
+        return this.base3;
+    }
+
+    cargar(n){
+
+        this.base1 = new Pila();
+
+        this.base2 = new Pila();
+
+        this.base3 = new Pila();
+
+        for(let i=n; i>=1; i--){
+
+            this.base1.apilar(i);
+        }
+    }
+
+    mover(inicio, fin){
+
+        let origen =
+            this.obtenerBase(inicio);
+
+        let destino =
+            this.obtenerBase(fin);
+
+        if(origen.estaVacia()){
+
+            return false;
+        }
+
+        let disco =
+            origen.cimaValor();
+
+        if(
+            !destino.estaVacia() &&
+            disco > destino.cimaValor()
+        ){
+
+            return false;
+        }
+
+        origen.desapilar();
+
+        destino.apilar(disco);
+
+        return true;
+    }
+}
+
+const partida = new Hanoi();
+
+let movimientosInicio = new Pila();
+
+let movimientosFin = new Pila();
+
+let seleccionado = null;
+
+let bloqueado = false;
+
+let pasos = 0;
+
+function actualizar(){
+
+    document.getElementById(
+        "contador"
+    ).innerText = pasos;
+}
+
+function mostrarVictoria(){
+
+    let total =
+        partida.base1.tamano() +
+        partida.base2.tamano() +
+        partida.base3.tamano();
+
+    if(
+        partida.base3.tamano() === total &&
+        total > 0
+    ){
+
+        let texto =
+            document.getElementById(
+                "victoria"
+            );
+
+        texto.style.display = "block";
+
+        texto.innerText =
+            "Juego completado en " +
+            pasos +
+            " movimientos";
+    }
+}
+
+function ocultarVictoria(){
+
+    document.getElementById(
+        "victoria"
+    ).style.display = "none";
+}
+
+function comenzar(){
+
+    let numero =
+        parseInt(
+            document.getElementById(
+                "cantidad"
+            ).value
+        );
+
+    if(!numero || numero < 1 || numero > 8){
+
+        alert(
+            "Ingrese entre 1 y 8 discos"
+        );
+
+        return;
+    }
+
+    pasos = 0;
+
+    movimientosInicio = new Pila();
+
+    movimientosFin = new Pila();
+
+    seleccionado = null;
+
+    bloqueado = false;
+
+    actualizar();
+
+    ocultarVictoria();
+
+    partida.cargar(numero);
+
+    dibujar();
+}
+
+function resetear(){
+
+    partida.base1 = new Pila();
+
+    partida.base2 = new Pila();
+
+    partida.base3 = new Pila();
+
+    pasos = 0;
+
+    movimientosInicio = new Pila();
+
+    movimientosFin = new Pila();
+
+    seleccionado = null;
+
+    bloqueado = false;
+
+    actualizar();
+
+    ocultarVictoria();
+
+    dibujar();
+}
+
+function seleccionar(indice){
+
+    if(bloqueado) return;
+
+    if(seleccionado === null){
+
+        if(
+            partida.obtenerBase(indice)
+            .estaVacia()
+        ){
+
+            return;
+        }
+
+        seleccionado = indice;
+
+    }else{
+
+        if(seleccionado !== indice){
+
+            let hecho =
+                partida.mover(
+                    seleccionado,
+                    indice
+                );
+
+            if(hecho){
+
+                pasos++;
+
+                actualizar();
+
+                mostrarVictoria();
+            }
+        }
+
+        seleccionado = null;
+    }
+
+    dibujar();
+}
+
+function automatico(){
+
+    if(bloqueado) return;
+
+    movimientosInicio = new Pila();
+
+    movimientosFin = new Pila();
+
+    let cantidad =
+        partida.base1.tamano();
+
+    if(cantidad === 0){
+
+        return;
+    }
+
+    resolverHanoi(
+        cantidad,
+        0,
+        2,
+        1
+    );
+
+    invertirPilas();
+
+    ejecutarAnimacion();
+}
+
+function resolverHanoi(
+    n,
+    origen,
+    destino,
+    auxiliar
+){
+
+    if(n === 1){
+
+        movimientosInicio.apilar(origen);
+
+        movimientosFin.apilar(destino);
+
+        return;
+    }
+
+    resolverHanoi(
+        n - 1,
+        origen,
+        auxiliar,
+        destino
+    );
+
+    movimientosInicio.apilar(origen);
+
+    movimientosFin.apilar(destino);
+
+    resolverHanoi(
+        n - 1,
+        auxiliar,
+        destino,
+        origen
+    );
+}
+
+function invertirPilas(){
+
+    let tempInicio = new Pila();
+
+    let tempFin = new Pila();
+
+    while(
+        !movimientosInicio.estaVacia()
+    ){
+
+        tempInicio.apilar(
+            movimientosInicio.desapilar()
+        );
+
+        tempFin.apilar(
+            movimientosFin.desapilar()
+        );
+    }
+
+    movimientosInicio = tempInicio;
+
+    movimientosFin = tempFin;
+}
+
+function ejecutarAnimacion(){
+
+    bloqueado = true;
+
+    function moverPaso(){
+
+        if(
+            movimientosInicio.estaVacia()
+        ){
+
+            bloqueado = false;
+
+            mostrarVictoria();
+
+            return;
+        }
+
+        let origen =
+            movimientosInicio.desapilar();
+
+        let destino =
+            movimientosFin.desapilar();
+
+        partida.mover(
+            origen,
+            destino
+        );
+
+        pasos++;
+
+        actualizar();
+
+        dibujar();
+
+        setTimeout(
+            moverPaso,
+            350
+        );
+    }
+
+    moverPaso();
+}
+
+function mostrarDiscos(
+    nodo,
+    torre
+){
+
+    if(nodo === null){
+
+        return;
+    }
+
+    mostrarDiscos(
+        nodo.siguiente,
+        torre
+    );
+
+    let disco =
+        document.createElement("div");
+
+    disco.className = "pieza";
+
+    disco.style.width =
+        (nodo.valor * 24) + "px";
+
+    disco.innerText = nodo.valor;
+
+    torre.appendChild(disco);
+}
+
+function dibujar(){
+
+    for(let i=0; i<3; i++){
+
+        let torre =
+            document.getElementById(
+                "base" + i
+            );
+
+        torre.innerHTML = "";
+
+        torre.classList.remove(
+            "activa"
+        );
+
+        if(seleccionado === i){
+
+            torre.classList.add(
+                "activa"
+            );
+        }
+
+        let base =
+            partida.obtenerBase(i);
+
+        mostrarDiscos(
+            base.cima,
+            torre
+        );
+    }
+}
+
+dibujar();
+
+</script>
+
+</body>
+</html>
